@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LongTail Sentinel · Deterministic Solana AI Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #04070D;
+      --bg-gunmetal-top: #232C3B;
+      --bg-gunmetal-mid: #171E2A;
+      --bg-gunmetal-base: #0F131C;
+      --bg-tray: #0E131D;
+      --border: rgba(200, 220, 240, 0.10);
+      --border-chamfer: rgba(200, 220, 240, 0.18);
+      --border-hover: rgba(200, 220, 240, 0.34);
+      --text: #F8FAFC;
+      --text-platinum: #E2E8F0;
+      --text-slate: #94A3B8;
+      --text-muted: #64748B;
+      --ok: #34D399;
+      --warn: #FBBF24;
+      --err: #F87171;
+      --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% -8%, rgba(35, 44, 59, 0.55) 0%, rgba(15, 19, 28, 0.22) 45%, transparent 75%),
+        linear-gradient(rgba(200, 220, 240, 0.014) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200, 220, 240, 0.014) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 24px 22px 56px; }
+    .titanium-card {
+      background: linear-gradient(180deg, var(--bg-gunmetal-top) 0%, var(--bg-gunmetal-mid) 52%, var(--bg-gunmetal-base) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 var(--border-chamfer);
+    }
+    .recessed-tray {
+      background: var(--bg-tray);
+      border: 1px solid rgba(200, 220, 240, 0.08);
+      border-radius: 12px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+    }
+    .brand-title {
+      font-size: 22px; font-weight: 800; letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #FFFFFF 20%, #E2E8F0 65%, #94A3B8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-sub { font-size: 12.5px; color: var(--text-slate); }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+      background: #1E2838; border: 1px solid rgba(200, 220, 240, 0.20);
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #D8E8F8;
+    }
+    .btn {
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600; padding: 9px 15px; border-radius: 10px;
+      cursor: pointer; border: 1px solid var(--border-chamfer);
+      background: linear-gradient(180deg, #252F40 0%, #171E2B 100%); color: var(--text);
+    }
+    .btn:hover { border-color: var(--border-hover); }
+    .btn-platinum {
+      background: linear-gradient(180deg, #FFFFFF 0%, #DCE3EC 100%);
+      color: #080C14; border: 1px solid #FFFFFF; font-weight: 700;
+    }
+    .titanium-input {
+      background: var(--bg-tray); border: 1px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: var(--font-mono); font-size: 13px; padding: 10px 13px; width: 100%;
+    }
+    .titanium-input:focus { outline: none; border-color: var(--border-hover); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card { padding: 15px 18px; }
+    .kpi-k { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-slate); }
+    .kpi-v { font-family: var(--font-mono); font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .controls-bar {
+      padding: 16px 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .pool-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .pool-row { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .pool-name { font-weight: 700; font-size: 14.5px; }
+    .pool-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-slate); margin-top: 3px; }
+    .agent-note { font-size: 12px; color: var(--text-platinum); margin-top: 6px; }
+    .split { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="brand-title">LongTail Sentinel</div>
+        <div class="brand-sub">Deterministic Sub-ms Pre-Filter + AI Agent for CoinGecko's 51M+ Solana Tokens</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span class="status-pill">COINGECKO ANALYST · LIVE</span>
+        <button id="walletBtn" class="btn" onclick="connectSolflare()">Connect Solflare</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="titanium-card kpi-card">
+        <div class="kpi-k">Pools Scanned</div>
+        <div id="kpiScanned" class="kpi-v">--</div>
+      </div>
+      <div class="titanium-card kpi-card">
+        <div class="kpi-k">Filtered Out (0 LLM Tokens)</div>
+        <div id="kpiRejected" class="kpi-v" style="color:var(--err);">--</div>
+      </div>
+      <div class="titanium-card kpi-card">
+        <div class="kpi-k">LLM Compute Saved</div>
+        <div id="kpiSaved" class="kpi-v" style="color:var(--ok);">--%</div>
+      </div>
+      <div class="titanium-card kpi-card">
+        <div class="kpi-k">Filter Latency</div>
+        <div id="kpiMs" class="kpi-v">-- ms</div>
+      </div>
+    </section>
+
+    <section class="titanium-card controls-bar">
+      <button id="btnTrending" class="btn btn-platinum" onclick="runScan('trending')">Trending Solana Pools</button>
+      <button id="btnNew" class="btn" onclick="runScan('new')">New Solana Pools</button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <span class="kpi-k">Trade Size ($):</span>
+        <input id="tradeSize" class="titanium-input" type="number" value="500" style="width:105px;" onchange="runScan(currentKind)" />
+      </div>
+      <div style="flex:1; min-width:240px; display:flex; gap:8px;">
+        <input id="tokenInput" class="titanium-input" placeholder="Paste any Solana token mint address (51M+ tokens)..." />
+        <button class="btn" onclick="inspectToken()">Inspect Token</button>
+      </div>
+    </section>
+
+    <div class="split">
+      <section class="titanium-card" style="padding:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <span class="kpi-k">Stage 2 · AI-Evaluated Liquid Survivors</span>
+          <span id="survivorCount" class="status-pill">0 PASSED</span>
+        </div>
+        <div id="survivorsList" class="pool-list">
+          <div class="recessed-tray" style="padding:16px; color:var(--text-slate); font-size:13px;">Running deterministic pre-filter on CoinGecko Solana pools...</div>
+        </div>
+      </section>
+
+      <section class="titanium-card" style="padding:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <span class="kpi-k">Stage 1 · Blocked Traps (Zero AI Compute Used)</span>
+          <span id="rejectedCount" class="status-pill">0 BLOCKED</span>
+        </div>
+        <div id="rejectedList" class="pool-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let currentKind = 'trending';
+
+    async function connectSolflare() {
+      const p = window.solflare || window.solana;
+      if (p) {
+        try {
+          await p.connect();
+          const k = p.publicKey.toString();
+          document.getElementById('walletBtn').textContent = `${k.slice(0,4)}...${k.slice(-4)} · Connected`;
+          return;
+        } catch (e) {}
+      }
+      document.getElementById('walletBtn').textContent = 'Install Solflare';
+    }
+
+    function renderResult(data) {
+      document.getElementById('kpiScanned').textContent = data.total_scanned;
+      document.getElementById('kpiRejected').textContent = data.rejected_count;
+      document.getElementById('kpiSaved').textContent = `${data.compute_saved_pct}%`;
+      document.getElementById('kpiMs').textContent = `${data.filter_elapsed_ms} ms`;
+      document.getElementById('survivorCount').textContent = `${data.survivors_count} PASSED`;
+      document.getElementById('rejectedCount').textContent = `${data.rejected_count} BLOCKED`;
+
+      const sBox = document.getElementById('survivorsList');
+      sBox.innerHTML = data.survivors.length ? data.survivors.map(p => `
+        <div class="recessed-tray pool-row">
+          <div>
+            <div class="pool-name">${p.name} <span class="status-pill" style="margin-left:6px;">SCORE ${p.health_score}/100</span></div>
+            <div class="pool-meta">Reserve: $${Math.round(p.reserve_usd).toLocaleString()} · 24h Vol: $${Math.round(p.volume_24h_usd).toLocaleString()} · Slippage ($${p.trade_size_usd}): ${p.slippage_one_way_pct}% · Exitable: $${p.exitable_usd}</div>
+            <div class="agent-note">${p.agent_summary}</div>
+          </div>
+        </div>
+      `).join('') : '<div class="recessed-tray" style="padding:14px; color:var(--text-slate);">No pools passed the deterministic liquidity floor for this trade size.</div>';
+
+      const rBox = document.getElementById('rejectedList');
+      rBox.innerHTML = data.rejected.length ? data.rejected.map(p => `
+        <div class="recessed-tray pool-row" style="border-color: rgba(248, 113, 113, 0.22);">
+          <div>
+            <div class="pool-name" style="font-size:13px;">${p.name}</div>
+            <div class="pool-meta" style="color:var(--err);">${p.flags.join(' · ')}</div>
+            <div class="pool-meta">Reserve: $${Math.round(p.reserve_usd).toLocaleString()} · Exitable on $${p.trade_size_usd}: $${p.exitable_usd}</div>
+          </div>
+        </div>
+      `).join('') : '<div class="recessed-tray" style="padding:14px; color:var(--text-slate);">0 traps detected in this batch.</div>';
+    }
+
+    async function runScan(kind) {
+      currentKind = kind;
+      document.getElementById('btnTrending').className = kind === 'trending' ? 'btn btn-platinum' : 'btn';
+      document.getElementById('btnNew').className = kind === 'new' ? 'btn btn-platinum' : 'btn';
+      const sz = parseFloat(document.getElementById('tradeSize').value) || 500;
+      const res = await fetch(`/api/scan/solana?kind=${kind}&trade_size_usd=${sz}`);
+      const data = await res.json();
+      renderResult(data);
+    }
+
+    async function inspectToken() {
+      const addr = document.getElementById('tokenInput').value.trim();
+      if (!addr) return;
+      const sz = parseFloat(document.getElementById('tradeSize').value) || 500;
+      const res = await fetch(`/api/token/${encodeURIComponent(addr)}?trade_size_usd=${sz}`);
+      if (!res.ok) {
+        alert('No Solana pools found for that token mint.');
+        return;
+      }
+      renderResult(await res.json());
+    }
+
+    runScan('trending');
+  </script>
+</body>
+</html>
