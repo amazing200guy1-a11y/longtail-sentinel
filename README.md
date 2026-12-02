@@ -1,19 +1,26 @@
 # LongTail Sentinel
 
-**Deterministic Sub-ms Pre-Filter + AI Agent for CoinGecko's 51M+ Solana Tokens**
+**C++17 Deterministic Pre-Filter + Gemini AI Agent for CoinGecko's 51M+ Solana Pools**
 
-Built fresh for the **Long Tail Solana Hackathon (CoinGecko API + Superteam)** — **AI Agents** & **Trading & Financial Markets** tracks.
+Built for the **Long Tail Solana Hackathon** (CoinGecko API + Superteam) targeting **AI Agents** and **Trading & Financial Markets**.
 
-## The Problem
-Scanning 51M+ Solana long-tail tokens with an LLM wastes massive compute and causes hallucinations on thin-liquidity or wash-traded pools.
+## Architecture
 
-## Two-Stage Architecture
-1. **Stage 1 — Sub-ms Deterministic Pre-Filter (`backend/deterministic_filter.py`):** Scores real pool depth, constant-product slippage (`$500` round-trip exitable cash), volume-to-liquidity wash ratios, and fake-FDV traps in `<1ms`, blocking 70–90% of garbage pools **with zero LLM tokens spent**.
-2. **Stage 2 — Targeted AI Agent (`backend/ai_agent.py`):** Synthesizes clear **High Conviction / Cautious / Blocked** intelligence only on liquid survivors, powered by live **CoinGecko Analyst API** data.
+1. **C++17 Fast Pool Filter Kernel (`cpp_filter/pool_filter.cpp` + `backend/cpp_bridge.py`):**
+   - Compiled with `g++ -O3 -std=c++17 -shared -fPIC` into `libpool_filter.so` and loaded via Python `ctypes`.
+   - Scores thousands of CoinGecko Solana pools in microseconds, pruning illiquid/high-slippage pools before any LLM call.
+2. **Gemini AI Agent (`backend/ai_agent.py`):**
+   - Runs `gemini-2.5-flash` (when `GEMINI_API_KEY` is set, with deterministic fallback) only on surviving liquid pools.
+   - Tracks `llm_tokens_saved_est` and `compute_saved_pct`.
+3. **Jupiter v6 Live Quote + Tokenized Stocks (`backend/main.py`):**
+   - `GET /api/jupiter/quote` fetches live Solana swap routes.
+   - `GET /api/tokenized-stocks` surfaces CoinGecko RWA / tokenized equities & majors.
+   - `GET /api/benchmark/filter` benchmarks C++17 batch filtering vs Python loop.
 
-## Quickstart
-```powershell
+## Run Locally
+
+```bash
 pip install -r requirements.txt
-python -m pytest -v
-uvicorn backend.main:app --host 127.0.0.1 --port 8020
+pytest -v
+uvicorn backend.main:app --reload
 ```

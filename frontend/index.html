@@ -3,240 +3,387 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LongTail Sentinel · Deterministic Solana AI Agent</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>LongTail Sentinel | C++17 Pre-Filter + Gemini AI Agent for Solana</title>
   <style>
     :root {
-      --bg: #04070D;
-      --bg-gunmetal-top: #232C3B;
-      --bg-gunmetal-mid: #171E2A;
-      --bg-gunmetal-base: #0F131C;
-      --bg-tray: #0E131D;
-      --border: rgba(200, 220, 240, 0.10);
-      --border-chamfer: rgba(200, 220, 240, 0.18);
-      --border-hover: rgba(200, 220, 240, 0.34);
-      --text: #F8FAFC;
-      --text-platinum: #E2E8F0;
-      --text-slate: #94A3B8;
-      --text-muted: #64748B;
-      --ok: #34D399;
-      --warn: #FBBF24;
-      --err: #F87171;
-      --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      --bg: #0b0d10;
+      --surface: #13171d;
+      --surface-2: #1a2028;
+      --border: #2a313c;
+      --text: #e6ebf2;
+      --muted: #93a0b2;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
-      background-image:
-        radial-gradient(circle at 50% -8%, rgba(35, 44, 59, 0.55) 0%, rgba(15, 19, 28, 0.22) 45%, transparent 75%),
-        linear-gradient(rgba(200, 220, 240, 0.014) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(200, 220, 240, 0.014) 1px, transparent 1px);
-      background-size: 100% 100%, 48px 48px, 48px 48px;
       color: var(--text);
-      font-family: var(--font-sans);
-      min-height: 100vh;
       line-height: 1.5;
+      padding: 24px;
     }
-    .container { max-width: 1280px; margin: 0 auto; padding: 24px 22px 56px; }
-    .titanium-card {
-      background: linear-gradient(180deg, var(--bg-gunmetal-top) 0%, var(--bg-gunmetal-mid) 52%, var(--bg-gunmetal-base) 100%);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 var(--border-chamfer);
-    }
-    .recessed-tray {
-      background: var(--bg-tray);
-      border: 1px solid rgba(200, 220, 240, 0.08);
-      border-radius: 12px;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
-    }
+    .container { max-width: 1200px; margin: 0 auto; }
     header {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
-      padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
     }
-    .brand-title {
-      font-size: 22px; font-weight: 800; letter-spacing: -0.025em;
-      background: linear-gradient(135deg, #FFFFFF 20%, #E2E8F0 65%, #94A3B8 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
     }
-    .brand-sub { font-size: 12.5px; color: var(--text-slate); }
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
-      background: #1E2838; border: 1px solid rgba(200, 220, 240, 0.20);
-      font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
-      text-transform: uppercase; color: #D8E8F8;
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
     }
-    .btn {
-      font-family: var(--font-sans); font-size: 13px; font-weight: 600; padding: 9px 15px; border-radius: 10px;
-      cursor: pointer; border: 1px solid var(--border-chamfer);
-      background: linear-gradient(180deg, #252F40 0%, #171E2B 100%); color: var(--text);
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
     }
-    .btn:hover { border-color: var(--border-hover); }
-    .btn-platinum {
-      background: linear-gradient(180deg, #FFFFFF 0%, #DCE3EC 100%);
-      color: #080C14; border: 1px solid #FFFFFF; font-weight: 700;
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--accent);
     }
-    .titanium-input {
-      background: var(--bg-tray); border: 1px solid var(--border); border-radius: 10px;
-      color: var(--text); font-family: var(--font-mono); font-size: 13px; padding: 10px 13px; width: 100%;
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
     }
-    .titanium-input:focus { outline: none; border-color: var(--border-hover); }
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
-    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi-card { padding: 15px 18px; }
-    .kpi-k { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-slate); }
-    .kpi-v { font-family: var(--font-mono); font-size: 22px; font-weight: 700; margin-top: 4px; }
-    .controls-bar {
-      padding: 16px 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
     }
-    .pool-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .pool-row { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .pool-name { font-weight: 700; font-size: 14.5px; }
-    .pool-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-slate); margin-top: 3px; }
-    .agent-note { font-size: 12px; color: var(--text-platinum); margin-top: 6px; }
-    .split { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 18px; align-items: start; }
-    @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #071018;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 7px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 7px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    input[type="text"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 7px;
+      min-width: 280px;
+      font-size: 0.88rem;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .panel h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; }
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .pool-name { font-weight: 700; font-size: 0.95rem; }
+    .pill {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .pill-ok { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .pill-warn { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+    .pill-bad { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+    .meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .summary { font-size: 0.84rem; color: var(--text); margin-bottom: 8px; }
+    .quote-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #0f1318;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--green);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .status-line { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <div class="brand-title">LongTail Sentinel</div>
-        <div class="brand-sub">Deterministic Sub-ms Pre-Filter + AI Agent for CoinGecko's 51M+ Solana Tokens</div>
+        <h1>LongTail Sentinel</h1>
+        <div class="subtitle">C++17 Deterministic Pre-Filter + Gemini AI Agent for CoinGecko's 51M+ Solana Pools</div>
       </div>
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        <span class="status-pill">COINGECKO ANALYST · LIVE</span>
-        <button id="walletBtn" class="btn" onclick="connectSolflare()">Connect Solflare</button>
-      </div>
+      <div class="badge">AI Agents &bull; Trading &amp; Financial Markets</div>
     </header>
 
-    <section class="kpi-grid">
-      <div class="titanium-card kpi-card">
-        <div class="kpi-k">Pools Scanned</div>
-        <div id="kpiScanned" class="kpi-v">--</div>
-      </div>
-      <div class="titanium-card kpi-card">
-        <div class="kpi-k">Filtered Out (0 LLM Tokens)</div>
-        <div id="kpiRejected" class="kpi-v" style="color:var(--err);">--</div>
-      </div>
-      <div class="titanium-card kpi-card">
-        <div class="kpi-k">LLM Compute Saved</div>
-        <div id="kpiSaved" class="kpi-v" style="color:var(--ok);">--%</div>
-      </div>
-      <div class="titanium-card kpi-card">
-        <div class="kpi-k">Filter Latency</div>
-        <div id="kpiMs" class="kpi-v">-- ms</div>
-      </div>
-    </section>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('scanner', this)">1. AI Pool Scanner</button>
+      <button class="tab-btn" onclick="switchTab('stocks', this)">2. Tokenized Stocks &amp; Majors</button>
+      <button class="tab-btn" onclick="switchTab('lab', this)">3. C++17 Compute-Savings Lab</button>
+    </div>
 
-    <section class="titanium-card controls-bar">
-      <button id="btnTrending" class="btn btn-platinum" onclick="runScan('trending')">Trending Solana Pools</button>
-      <button id="btnNew" class="btn" onclick="runScan('new')">New Solana Pools</button>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <span class="kpi-k">Trade Size ($):</span>
-        <input id="tradeSize" class="titanium-input" type="number" value="500" style="width:105px;" onchange="runScan(currentKind)" />
+    <!-- TAB 1: AI POOL SCANNER -->
+    <div id="tab-scanner" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Pools Scanned</div><div class="kpi-val" id="kpi-scanned">-</div></div>
+        <div class="kpi"><div class="kpi-label">Liquid Survivors</div><div class="kpi-val" id="kpi-survivors" style="color:var(--green)">-</div></div>
+        <div class="kpi"><div class="kpi-label">Compute Saved</div><div class="kpi-val" id="kpi-saved" style="color:var(--accent)">-</div></div>
+        <div class="kpi"><div class="kpi-label">Tokens Saved (Est.)</div><div class="kpi-val" id="kpi-tokens">-</div></div>
+        <div class="kpi"><div class="kpi-label">Filter Engine</div><div class="kpi-val" id="kpi-engine" style="font-size:1rem">-</div></div>
       </div>
-      <div style="flex:1; min-width:240px; display:flex; gap:8px;">
-        <input id="tokenInput" class="titanium-input" placeholder="Paste any Solana token mint address (51M+ tokens)..." />
-        <button class="btn" onclick="inspectToken()">Inspect Token</button>
+
+      <div class="controls">
+        <button class="primary" onclick="scanSolana('trending')">Scan Trending Solana</button>
+        <button class="secondary" onclick="scanSolana('new')">Scan New Pools</button>
+        <input type="text" id="mint-input" placeholder="Paste Solana token mint address..." />
+        <button class="secondary" onclick="inspectToken()">Inspect Token</button>
       </div>
-    </section>
+      <div class="status-line" id="scan-status">Ready. Click Scan Trending Solana to run C++17 pre-filter + AI agent.</div>
 
-    <div class="split">
-      <section class="titanium-card" style="padding:18px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <span class="kpi-k">Stage 2 · AI-Evaluated Liquid Survivors</span>
-          <span id="survivorCount" class="status-pill">0 PASSED</span>
+      <div class="split">
+        <div class="panel">
+          <h2><span>AI-Analyzed Liquid Survivors</span><span id="surv-count" style="color:var(--green)">0</span></h2>
+          <div id="survivors-list"></div>
         </div>
-        <div id="survivorsList" class="pool-list">
-          <div class="recessed-tray" style="padding:16px; color:var(--text-slate); font-size:13px;">Running deterministic pre-filter on CoinGecko Solana pools...</div>
+        <div class="panel">
+          <h2><span>Rejected by C++17 Pre-Filter (0 LLM Tokens)</span><span id="rej-count" style="color:var(--red)">0</span></h2>
+          <div id="rejected-list"></div>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <section class="titanium-card" style="padding:18px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <span class="kpi-k">Stage 1 · Blocked Traps (Zero AI Compute Used)</span>
-          <span id="rejectedCount" class="status-pill">0 BLOCKED</span>
-        </div>
-        <div id="rejectedList" class="pool-list"></div>
-      </section>
+    <!-- TAB 2: TOKENIZED STOCKS & MAJORS -->
+    <div id="tab-stocks" class="tab-panel">
+      <div class="controls">
+        <button class="primary" onclick="loadTokenizedStocks()">Refresh Tokenized Stocks &amp; Majors</button>
+      </div>
+      <div class="panel">
+        <h2><span>CoinGecko RWA / Tokenized Equities &amp; Majors</span><span id="stocks-count">-</span></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th>Symbol</th>
+              <th>Price (USD)</th>
+              <th>24h Change</th>
+              <th>24h Volume</th>
+            </tr>
+          </thead>
+          <tbody id="stocks-body">
+            <tr><td colspan="5" style="color:var(--muted)">Click Refresh to load live CoinGecko markets.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: C++17 COMPUTE-SAVINGS LAB -->
+    <div id="tab-lab" class="tab-panel">
+      <div class="controls">
+        <button class="primary" onclick="runBenchmark()">Run 5,000-Pool C++17 vs Python Benchmark</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Pools Benchmarked</div><div class="kpi-val" id="bench-count">-</div></div>
+        <div class="kpi"><div class="kpi-label">C++17 / Batch Time</div><div class="kpi-val" id="bench-cpp" style="color:var(--green)">-</div></div>
+        <div class="kpi"><div class="kpi-label">Python Loop Time</div><div class="kpi-val" id="bench-py" style="color:var(--amber)">-</div></div>
+        <div class="kpi"><div class="kpi-label">LLM Compute Saved</div><div class="kpi-val" id="bench-saved" style="color:var(--accent)">-</div></div>
+      </div>
+      <div class="panel">
+        <h2><span>Architecture Proof</span></h2>
+        <p style="color:var(--muted); font-size:0.9rem;">
+          LongTail Sentinel compiles <code>cpp_filter/pool_filter.cpp</code> with <code>g++ -O3 -std=c++17</code> into a shared library loaded via Python <code>ctypes</code>.
+          Every illiquid or high-slippage pool is pruned deterministically in microseconds before any Gemini LLM call is made.
+        </p>
+      </div>
     </div>
   </div>
 
   <script>
-    let currentKind = 'trending';
-
-    async function connectSolflare() {
-      const p = window.solflare || window.solana;
-      if (p) {
-        try {
-          await p.connect();
-          const k = p.publicKey.toString();
-          document.getElementById('walletBtn').textContent = `${k.slice(0,4)}...${k.slice(-4)} · Connected`;
-          return;
-        } catch (e) {}
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      if (name === 'stocks' && document.getElementById('stocks-count').textContent === '-') {
+        loadTokenizedStocks();
       }
-      document.getElementById('walletBtn').textContent = 'Install Solflare';
     }
 
-    function renderResult(data) {
-      document.getElementById('kpiScanned').textContent = data.total_scanned;
-      document.getElementById('kpiRejected').textContent = data.rejected_count;
-      document.getElementById('kpiSaved').textContent = `${data.compute_saved_pct}%`;
-      document.getElementById('kpiMs').textContent = `${data.filter_elapsed_ms} ms`;
-      document.getElementById('survivorCount').textContent = `${data.survivors_count} PASSED`;
-      document.getElementById('rejectedCount').textContent = `${data.rejected_count} BLOCKED`;
-
-      const sBox = document.getElementById('survivorsList');
-      sBox.innerHTML = data.survivors.length ? data.survivors.map(p => `
-        <div class="recessed-tray pool-row">
-          <div>
-            <div class="pool-name">${p.name} <span class="status-pill" style="margin-left:6px;">SCORE ${p.health_score}/100</span></div>
-            <div class="pool-meta">Reserve: $${Math.round(p.reserve_usd).toLocaleString()} · 24h Vol: $${Math.round(p.volume_24h_usd).toLocaleString()} · Slippage ($${p.trade_size_usd}): ${p.slippage_one_way_pct}% · Exitable: $${p.exitable_usd}</div>
-            <div class="agent-note">${p.agent_summary}</div>
-          </div>
-        </div>
-      `).join('') : '<div class="recessed-tray" style="padding:14px; color:var(--text-slate);">No pools passed the deterministic liquidity floor for this trade size.</div>';
-
-      const rBox = document.getElementById('rejectedList');
-      rBox.innerHTML = data.rejected.length ? data.rejected.map(p => `
-        <div class="recessed-tray pool-row" style="border-color: rgba(248, 113, 113, 0.22);">
-          <div>
-            <div class="pool-name" style="font-size:13px;">${p.name}</div>
-            <div class="pool-meta" style="color:var(--err);">${p.flags.join(' · ')}</div>
-            <div class="pool-meta">Reserve: $${Math.round(p.reserve_usd).toLocaleString()} · Exitable on $${p.trade_size_usd}: $${p.exitable_usd}</div>
-          </div>
-        </div>
-      `).join('') : '<div class="recessed-tray" style="padding:14px; color:var(--text-slate);">0 traps detected in this batch.</div>';
+    function fmtUsd(n) {
+      return '$' + Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
     }
 
-    async function runScan(kind) {
-      currentKind = kind;
-      document.getElementById('btnTrending').className = kind === 'trending' ? 'btn btn-platinum' : 'btn';
-      document.getElementById('btnNew').className = kind === 'new' ? 'btn btn-platinum' : 'btn';
-      const sz = parseFloat(document.getElementById('tradeSize').value) || 500;
-      const res = await fetch(`/api/scan/solana?kind=${kind}&trade_size_usd=${sz}`);
-      const data = await res.json();
-      renderResult(data);
+    function renderScanResult(data) {
+      document.getElementById('kpi-scanned').textContent = data.total_scanned ?? 0;
+      document.getElementById('kpi-survivors').textContent = data.survivors_count ?? 0;
+      document.getElementById('kpi-saved').textContent = (data.compute_saved_pct ?? 0) + '%';
+      document.getElementById('kpi-tokens').textContent = Number(data.llm_tokens_saved_est || 0).toLocaleString();
+      document.getElementById('kpi-engine').textContent = (data.engine || 'cpp17') + ' / ' + (data.ai_engine || 'fallback');
+      document.getElementById('surv-count').textContent = data.survivors_count ?? 0;
+      document.getElementById('rej-count').textContent = data.rejected_count ?? 0;
+
+      const survEl = document.getElementById('survivors-list');
+      survEl.innerHTML = (data.survivors || []).map((p, idx) => `
+        <div class="card">
+          <div class="card-top">
+            <span class="pool-name">${p.name || 'Pool'} (${p.dex || 'dex'})</span>
+            <span class="pill ${p.agent_verdict === 'EXECUTION_READY' ? 'pill-ok' : 'pill-warn'}">${p.agent_verdict || 'READY'}</span>
+          </div>
+          <div class="meta">TVL: ${fmtUsd(p.reserve_in_usd)} &bull; 24h Vol: ${fmtUsd(p.volume_24h_usd)} &bull; Impact: ${Number(p.est_slippage_pct || 0).toFixed(2)}%</div>
+          <div class="summary">${p.agent_summary || ''}</div>
+          ${p.base_token_address ? `<button class="secondary" onclick="fetchJupiterQuote('${p.base_token_address}', 'quote-${idx}')">Get Jupiter Quote (100 USDC)</button><div id="quote-${idx}"></div>` : ''}
+        </div>
+      `).join('') || '<div class="meta">No pools survived the liquidity filter.</div>';
+
+      const rejEl = document.getElementById('rejected-list');
+      rejEl.innerHTML = (data.rejected || []).map(p => `
+        <div class="card">
+          <div class="card-top">
+            <span class="pool-name">${p.name || 'Pool'}</span>
+            <span class="pill pill-bad">${p.filter_reason || 'REJECTED'}</span>
+          </div>
+          <div class="meta">TVL: ${fmtUsd(p.reserve_in_usd)} &bull; 24h Vol: ${fmtUsd(p.volume_24h_usd)}</div>
+        </div>
+      `).join('') || '<div class="meta">No pools rejected.</div>';
+    }
+
+    async function scanSolana(kind) {
+      document.getElementById('scan-status').textContent = `Scanning ${kind} Solana pools via CoinGecko + C++17 pre-filter...`;
+      try {
+        const res = await fetch(`/api/scan/solana?kind=${kind}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Scan failed');
+        renderScanResult(data);
+        document.getElementById('scan-status').textContent = `Scan complete in ${data.filter_elapsed_ms} ms (${data.engine}).`;
+      } catch (err) {
+        document.getElementById('scan-status').textContent = 'Error: ' + err.message;
+      }
     }
 
     async function inspectToken() {
-      const addr = document.getElementById('tokenInput').value.trim();
-      if (!addr) return;
-      const sz = parseFloat(document.getElementById('tradeSize').value) || 500;
-      const res = await fetch(`/api/token/${encodeURIComponent(addr)}?trade_size_usd=${sz}`);
-      if (!res.ok) {
-        alert('No Solana pools found for that token mint.');
-        return;
+      const mint = document.getElementById('mint-input').value.trim();
+      if (!mint) return;
+      document.getElementById('scan-status').textContent = `Inspecting ${mint}...`;
+      try {
+        const res = await fetch(`/api/token/${encodeURIComponent(mint)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lookup failed');
+        renderScanResult(data);
+        document.getElementById('scan-status').textContent = `Token lookup complete (${data.engine}).`;
+      } catch (err) {
+        document.getElementById('scan-status').textContent = 'Error: ' + err.message;
       }
-      renderResult(await res.json());
     }
 
-    runScan('trending');
+    async function fetchJupiterQuote(mint, targetId) {
+      const box = document.getElementById(targetId);
+      box.innerHTML = '<div class="quote-box">Fetching Jupiter v6 quote...</div>';
+      try {
+        const res = await fetch(`/api/jupiter/quote?output_mint=${encodeURIComponent(mint)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Quote unavailable');
+        box.innerHTML = `<div class="quote-box">Jupiter v6 Route: ${data.route_plan_steps} hop(s) &bull; Out: ${data.out_amount} raw units &bull; Impact: ${Number(data.price_impact_pct || 0).toFixed(4)}%</div>`;
+      } catch (err) {
+        box.innerHTML = `<div class="quote-box" style="color:var(--red)">${err.message}</div>`;
+      }
+    }
+
+    async function loadTokenizedStocks() {
+      const body = document.getElementById('stocks-body');
+      body.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">Loading...</td></tr>';
+      try {
+        const res = await fetch('/api/tokenized-stocks');
+        const data = await res.json();
+        document.getElementById('stocks-count').textContent = data.count ?? 0;
+        body.innerHTML = (data.assets || []).map(a => `
+          <tr>
+            <td>${a.name || '-'}</td>
+            <td>${(a.symbol || '').toUpperCase()}</td>
+            <td>${fmtUsd(a.current_price)}</td>
+            <td style="color:${(a.price_change_percentage_24h || 0) >= 0 ? 'var(--green)' : 'var(--red)'}">${Number(a.price_change_percentage_24h || 0).toFixed(2)}%</td>
+            <td>${fmtUsd(a.total_volume)}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        body.innerHTML = `<tr><td colspan="5" style="color:var(--red)">Error: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function runBenchmark() {
+      try {
+        const res = await fetch('/api/benchmark/filter?pool_count=5000');
+        const data = await res.json();
+        document.getElementById('bench-count').textContent = Number(data.pool_count || 0).toLocaleString();
+        document.getElementById('bench-cpp').textContent = `${data.cpp_elapsed_ms} ms (${data.engine})`;
+        document.getElementById('bench-py').textContent = `${data.python_loop_ms} ms`;
+        document.getElementById('bench-saved').textContent = `${data.compute_saved_pct}%`;
+      } catch (err) {
+        alert('Benchmark error: ' + err.message);
+      }
+    }
+
+    scanSolana('trending');
   </script>
 </body>
 </html>

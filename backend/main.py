@@ -2,19 +2,21 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from backend.ai_agent import synthesize_agent_verdict
+from backend.ai_agent import analyze_survivors_with_ai, synthesize_agent_verdict
 from backend.coingecko_client import (
     fetch_solana_pools,
     fetch_token_pools,
     fetch_tokenized_and_major_markets,
 )
-from backend.deterministic_filter import run_deterministic_pre_filter
+from backend.cpp_bridge import filter_pools_fast
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_HTML = ROOT_DIR / "frontend" / "index.html"
@@ -58,9 +60,13 @@ async def scan_solana(
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"CoinGecko API error: {exc}") from exc
 
-    filtered = run_deterministic_pre_filter(pools, trade_size_usd=trade_size_usd)
-    filtered["survivors"] = [synthesize_agent_verdict(p) for p in filtered["survivors"]]
-    filtered["rejected"] = [synthesize_agent_verdict(p) for p in filtered["rejected"]]
+    filtered = filter_pools_fast(pools, trade_size_usd=trade_size_usd)
+    ai_res = await analyze_survivors_with_ai(filtered["survivors"], filtered["rejected"])
+    filtered["survivors"] = ai_res["survivors"]
+    filtered["rejected"] = [{**p, **synthesize_agent_verdict(p)} for p in filtered["rejected"]]
+    filtered["llm_calls_made"] = ai_res["llm_calls_made"]
+    filtered["llm_tokens_saved_est"] = ai_res["llm_tokens_saved_est"]
+    filtered["ai_engine"] = ai_res["ai_engine"]
     return filtered
 
 
@@ -75,9 +81,13 @@ async def inspect_token(
         raise HTTPException(status_code=502, detail=f"CoinGecko token lookup failed: {exc}") from exc
     if not pools:
         raise HTTPException(status_code=404, detail="No Solana pools found for token address.")
-    filtered = run_deterministic_pre_filter(pools, trade_size_usd=trade_size_usd)
-    filtered["survivors"] = [synthesize_agent_verdict(p) for p in filtered["survivors"]]
-    filtered["rejected"] = [synthesize_agent_verdict(p) for p in filtered["rejected"]]
+    filtered = filter_pools_fast(pools, trade_size_usd=trade_size_usd)
+    ai_res = await analyze_survivors_with_ai(filtered["survivors"], filtered["rejected"])
+    filtered["survivors"] = ai_res["survivors"]
+    filtered["rejected"] = [{**p, **synthesize_agent_verdict(p)} for p in filtered["rejected"]]
+    filtered["llm_calls_made"] = ai_res["llm_calls_made"]
+    filtered["llm_tokens_saved_est"] = ai_res["llm_tokens_saved_est"]
+    filtered["ai_engine"] = ai_res["ai_engine"]
     return filtered
 
 
@@ -88,3 +98,82 @@ async def tokenized_stocks() -> dict[str, object]:
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"CoinGecko markets error: {exc}") from exc
     return {"count": len(items), "assets": items}
+
+
+@app.get("/api/jupiter/quote")
+async def jupiter_quote(
+    output_mint: str = Query(..., min_length=32),
+    input_mint: str = Query("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"),
+    amount: int = Query(100_000_000, gt=0),
+    slippage_bps: int = Query(50, ge=1, le=1000),
+) -> dict[str, object]:
+    """Fetch a live Solana swap route quote from Jupiter v6."""
+    url = "https://quote-api.jup.ag/v6/quote"
+    params = {
+        "inputMint": input_mint,
+        "outputMint": output_mint,
+        "amount": str(amount),
+        "slippageBps": str(slippage_bps),
+    }
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(url, params=params)
+        if resp.status_code != 200:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Jupiter quote unavailable ({resp.status_code})",
+            )
+        data = resp.json()
+        return {
+            "input_mint": input_mint,
+            "output_mint": output_mint,
+            "in_amount": data.get("inAmount"),
+            "out_amount": data.get("outAmount"),
+            "price_impact_pct": data.get("priceImpactPct"),
+            "route_plan_steps": len(data.get("routePlan") or []),
+            "context_slot": data.get("contextSlot"),
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Jupiter quote error: {exc}") from exc
+
+
+@app.get("/api/benchmark/filter")
+async def benchmark_filter(pool_count: int = Query(5000, ge=100, le=20000)) -> dict[str, object]:
+    """Benchmark C++17 batch pre-filter vs naive Python loop on synthetic pools."""
+    synthetic = [
+        {
+            "pool_address": f"pool_{i}",
+            "name": f"TOKEN_{i}/SOL",
+            "dex": "raydium" if i % 2 == 0 else "orca",
+            "reserve_in_usd": float((i % 200) * 1500 + 2000),
+            "volume_24h_usd": float((i % 150) * 1200 + 500),
+            "buys_24h": 50 + (i % 120),
+            "sells_24h": 40 + (i % 100),
+            "price_change_24h_pct": float((i % 30) - 10),
+        }
+        for i in range(pool_count)
+    ]
+
+    cpp_res = filter_pools_fast(synthetic, trade_size_usd=500.0)
+
+    t0 = time.perf_counter()
+    py_survivors = 0
+    for p in synthetic:
+        res = float(p["reserve_in_usd"])
+        vol = float(p["volume_24h_usd"])
+        if res >= 25000.0 and vol >= 10000.0 and (500.0 / max(1.0, res)) * 100.0 <= 2.5:
+            py_survivors += 1
+    py_elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+    return {
+        "pool_count": pool_count,
+        "engine": cpp_res["engine"],
+        "cpp_elapsed_ms": cpp_res["filter_elapsed_ms"],
+        "cpp_elapsed_us": cpp_res["filter_elapsed_us"],
+        "python_loop_ms": round(py_elapsed_ms, 3),
+        "survivors_count": cpp_res["survivors_count"],
+        "rejected_count": cpp_res["rejected_count"],
+        "compute_saved_pct": cpp_res["compute_saved_pct"],
+    }

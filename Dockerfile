@@ -1,8 +1,13 @@
 FROM python:3.12-slim
 
+RUN apt-get update && apt-get install -y --no-install-recommends g++ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+
+COPY cpp_filter ./cpp_filter
+RUN g++ -O3 -std=c++17 -shared -fPIC cpp_filter/pool_filter.cpp -o cpp_filter/libpool_filter.so
 
 COPY backend ./backend
 COPY frontend ./frontend
