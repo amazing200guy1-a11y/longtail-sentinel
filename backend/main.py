@@ -129,14 +129,20 @@ async def jupiter_quote(
         "slippageBps": str(slippage_bps),
     }
     try:
+        data = None
+        last_status = None
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(url, params=params)
-        if resp.status_code != 200:
+            for attempt in range(2):
+                resp = await client.get(url, params=params)
+                last_status = resp.status_code
+                if resp.status_code == 200:
+                    data = resp.json()
+                    break
+        if data is None:
             raise HTTPException(
                 status_code=502,
-                detail=f"Jupiter quote unavailable ({resp.status_code})",
+                detail=f"Jupiter quote unavailable ({last_status})",
             )
-        data = resp.json()
         return {
             "input_mint": input_mint,
             "output_mint": output_mint,
@@ -145,6 +151,8 @@ async def jupiter_quote(
             "price_impact_pct": data.get("priceImpactPct"),
             "route_plan_steps": len(data.get("routePlan") or []),
             "context_slot": data.get("contextSlot"),
+            "slippage_bps": slippage_bps,
+            "priority_fee_mode": "dynamic_auto",
         }
     except HTTPException:
         raise

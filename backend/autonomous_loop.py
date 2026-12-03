@@ -104,10 +104,11 @@ class AutonomousSentinel:
         }
         try:
             async with httpx.AsyncClient(timeout=6.0) as client:
-                resp = await client.get(url, params=params)
-            if resp.status_code == 200:
-                data = resp.json()
-                return len(data.get("routePlan") or [])
+                for _attempt in range(2):
+                    resp = await client.get(url, params=params)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        return len(data.get("routePlan") or [])
         except Exception:
             pass
         return None
