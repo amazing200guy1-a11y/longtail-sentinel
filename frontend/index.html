@@ -186,6 +186,32 @@
 
     <!-- TAB 1: AI POOL SCANNER -->
     <div id="tab-scanner" class="tab-panel active">
+      <div class="panel" style="margin-bottom: 18px;">
+        <h2>
+          <span>Autonomous Sentinel Loop <span id="auto-pill" class="pill pill-ok">RUNNING</span></span>
+          <span style="font-size:0.85rem; color:var(--muted);">Cycles: <strong id="auto-cycles">0</strong> &bull; Cumulative Tokens Saved: <strong id="auto-tokens">0</strong></span>
+        </h2>
+        <div class="controls" style="margin-bottom: 10px;">
+          <button class="primary" onclick="triggerAutoCycle()">Run Cycle Now</button>
+          <button class="secondary" id="auto-toggle-btn" onclick="toggleAuto()">Pause Loop</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>Timestamp</th>
+              <th>Scanned / Survivors</th>
+              <th>Compute Saved</th>
+              <th>Top Pool &amp; Verdict</th>
+              <th>Jupiter Route</th>
+            </tr>
+          </thead>
+          <tbody id="ledger-body">
+            <tr><td colspan="6" style="color:var(--muted)">Waiting for first autonomous cycle...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi"><div class="kpi-label">Pools Scanned</div><div class="kpi-val" id="kpi-scanned">-</div></div>
         <div class="kpi"><div class="kpi-label">Liquid Survivors</div><div class="kpi-val" id="kpi-survivors" style="color:var(--green)">-</div></div>
@@ -383,7 +409,47 @@
       }
     }
 
+    let autoRunning = true;
+
+    async function refreshAutoStatus() {
+      try {
+        const res = await fetch('/api/autonomous/status');
+        const data = await res.json();
+        autoRunning = !!data.running;
+        const pill = document.getElementById('auto-pill');
+        pill.textContent = autoRunning ? 'RUNNING' : 'PAUSED';
+        pill.className = 'pill ' + (autoRunning ? 'pill-ok' : 'pill-warn');
+        document.getElementById('auto-toggle-btn').textContent = autoRunning ? 'Pause Loop' : 'Resume Loop';
+        document.getElementById('auto-cycles').textContent = data.cycle_count ?? 0;
+        document.getElementById('auto-tokens').textContent = Number(data.total_tokens_saved || 0).toLocaleString();
+
+        const rows = (data.ledger || []).slice(0, 5).map(e => `
+          <tr>
+            <td>#${e.cycle}</td>
+            <td>${e.timestamp}</td>
+            <td>${e.pools_scanned} / ${e.survivors_count}</td>
+            <td style="color:var(--accent)">${e.compute_saved_pct}%</td>
+            <td>${e.top_pool} (${e.top_verdict})</td>
+            <td>${e.jupiter_route_steps != null ? e.jupiter_route_steps + ' hop(s)' : '-'}</td>
+          </tr>
+        `).join('');
+        document.getElementById('ledger-body').innerHTML = rows || '<tr><td colspan="6" style="color:var(--muted)">Waiting for first autonomous cycle...</td></tr>';
+      } catch (_) {}
+    }
+
+    async function toggleAuto() {
+      await fetch('/api/autonomous/' + (autoRunning ? 'pause' : 'resume'), { method: 'POST' });
+      refreshAutoStatus();
+    }
+
+    async function triggerAutoCycle() {
+      await fetch('/api/autonomous/trigger', { method: 'POST' });
+      refreshAutoStatus();
+    }
+
     scanSolana('trending');
+    refreshAutoStatus();
+    setInterval(refreshAutoStatus, 10000);
   </script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import time
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from backend.ai_agent import analyze_survivors_with_ai, synthesize_agent_verdict
+from backend.autonomous_loop import sentinel
 from backend.coingecko_client import (
     fetch_solana_pools,
     fetch_token_pools,
@@ -21,10 +23,21 @@ from backend.cpp_bridge import filter_pools_fast
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_HTML = ROOT_DIR / "frontend" / "index.html"
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    sentinel.start()
+    try:
+        yield
+    finally:
+        await sentinel.stop()
+
+
 app = FastAPI(
     title="LongTail Sentinel API",
     description="Deterministic Pre-Filter + AI Agent for CoinGecko's 51M+ Solana Long-Tail Tokens",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -177,3 +190,29 @@ async def benchmark_filter(pool_count: int = Query(5000, ge=100, le=20000)) -> d
         "rejected_count": cpp_res["rejected_count"],
         "compute_saved_pct": cpp_res["compute_saved_pct"],
     }
+
+
+@app.get("/api/autonomous/status")
+async def autonomous_status() -> dict[str, object]:
+    return sentinel.get_status()
+
+
+@app.post("/api/autonomous/pause")
+async def autonomous_pause() -> dict[str, object]:
+    sentinel.pause()
+    return sentinel.get_status()
+
+
+@app.post("/api/autonomous/resume")
+async def autonomous_resume() -> dict[str, object]:
+    sentinel.resume()
+    return sentinel.get_status()
+
+
+@app.post("/api/autonomous/trigger")
+async def autonomous_trigger() -> dict[str, object]:
+    try:
+        entry = await sentinel.run_cycle_once()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Autonomous cycle failed: {exc}") from exc
+    return {"entry": entry, "status": sentinel.get_status()}

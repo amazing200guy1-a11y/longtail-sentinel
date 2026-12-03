@@ -54,3 +54,17 @@ def test_benchmark_endpoint() -> None:
     body = resp.json()
     assert body["pool_count"] == 200
     assert body["survivors_count"] + body["rejected_count"] == 200
+
+
+def test_autonomous_status_and_pause_resume() -> None:
+    resp = client.get("/api/autonomous/status")
+    assert resp.status_code == 200
+    assert "running" in resp.json()
+
+    paused = client.post("/api/autonomous/pause")
+    assert paused.status_code == 200
+    assert paused.json()["running"] is False
+
+    resumed = client.post("/api/autonomous/resume")
+    assert resumed.status_code == 200
+    assert resumed.json()["running"] is True
