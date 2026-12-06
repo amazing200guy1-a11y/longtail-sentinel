@@ -95,7 +95,10 @@ class AutonomousSentinel:
         return entry
 
     async def _verify_jupiter_route(self, output_mint: str) -> int | None:
-        url = "https://quote-api.jup.ag/v6/quote"
+        urls = [
+            "https://lite-api.jup.ag/swap/v1/quote",
+            "https://api.jup.ag/swap/v1/quote",
+        ]
         params = {
             "inputMint": USDC_MINT,
             "outputMint": output_mint,
@@ -104,11 +107,12 @@ class AutonomousSentinel:
         }
         try:
             async with httpx.AsyncClient(timeout=6.0) as client:
-                for _attempt in range(2):
-                    resp = await client.get(url, params=params)
-                    if resp.status_code == 200:
-                        data = resp.json()
-                        return len(data.get("routePlan") or [])
+                for url in urls:
+                    for _attempt in range(2):
+                        resp = await client.get(url, params=params)
+                        if resp.status_code == 200:
+                            data = resp.json()
+                            return len(data.get("routePlan") or [])
         except Exception:
             pass
         return None

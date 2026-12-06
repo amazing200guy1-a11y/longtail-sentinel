@@ -120,8 +120,11 @@ async def jupiter_quote(
     amount: int = Query(100_000_000, gt=0),
     slippage_bps: int = Query(50, ge=1, le=1000),
 ) -> dict[str, object]:
-    """Fetch a live Solana swap route quote from Jupiter v6."""
-    url = "https://quote-api.jup.ag/v6/quote"
+    """Fetch a live Solana swap route quote from Jupiter Swap API v1."""
+    urls = [
+        "https://lite-api.jup.ag/swap/v1/quote",
+        "https://api.jup.ag/swap/v1/quote",
+    ]
     params = {
         "inputMint": input_mint,
         "outputMint": output_mint,
@@ -132,11 +135,14 @@ async def jupiter_quote(
         data = None
         last_status = None
         async with httpx.AsyncClient(timeout=10.0) as client:
-            for attempt in range(2):
-                resp = await client.get(url, params=params)
-                last_status = resp.status_code
-                if resp.status_code == 200:
-                    data = resp.json()
+            for url in urls:
+                for _attempt in range(2):
+                    resp = await client.get(url, params=params)
+                    last_status = resp.status_code
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        break
+                if data is not None:
                     break
         if data is None:
             raise HTTPException(
