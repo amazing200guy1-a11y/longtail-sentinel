@@ -90,20 +90,52 @@ Executed natively inside `cpp_filter/pool_filter.cpp` (`score_pools_batch`):
 
 ---
 
+## How Coingecko API is used
+
+- **Endpoints Called (`backend/coingecko_client.py`):**
+  - `GET /onchain/networks/solana/trending_pools` and `/onchain/networks/solana/new_pools` to stream live Solana DEX pools, TVL (`reserve_in_usd`), 24h volume, FDV, and pool addresses.
+  - `GET /onchain/networks/solana/tokens/{address}/pools` to evaluate arbitrary Solana token mints on demand.
+  - `GET /coins/markets` to power the **Tokenized Stocks & Majors** tab (`BTC`, `ETH`, `SOL`, `ONDO`, `JUP`, `RAY`).
+- **Role in the Pipeline:** CoinGecko is the primary data backbone driving the C++17 liquidity pre-filter and the 60-second **Autonomous Sentinel Loop**. All data displays in the UI include explicit [CoinGecko API](https://www.coingecko.com/en/api) attribution.
+
+---
+
+## How Solana is used
+
+- **Solana On-Chain Pool Intelligence:** Filters live Solana DEX pools (Raydium, Orca, Pump.fun, Meteora) by real depth, one-way slippage, wash-volume traps, and FDV/liquidity ratios in compiled C++17.
+- **Live Jupiter Swap v1 Route Verification (`backend/main.py` & `backend/autonomous_loop.py`):** Verifies that top surviving Solana tokens can actually be routed on-chain from USDC (`EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) via live Jupiter Swap API (`lite-api.jup.ag/swap/v1/quote`) with 2-attempt retry and `dynamic_auto` priority-fee telemetry.
+
+---
+
+## Screenshots
+
+### 1. Autonomous Sentinel Loop & AI Pool Scanner (with Live Jupiter Route Quote)
+![LongTail Sentinel AI Pool Scanner and Autonomous Loop](assets/tab1-scanner.png)
+
+### 2. Tokenized Stocks, RWA & Majors (Powered by CoinGecko API)
+![LongTail Sentinel Tokenized Stocks and Majors](assets/tab2-stocks.png)
+
+### 3. C++17 Compute-Savings Lab (5,000-Pool Native Benchmark)
+![LongTail Sentinel C++17 Compute-Savings Lab](assets/tab3-lab.png)
+
+---
+
 ## API Endpoints & Local Verification
 
 - `GET /api/health` — Service & provider status
 - `GET /api/scan/solana?kind=trending|new` — CoinGecko + C++17 pre-filter + Gemini AI scan
 - `GET /api/token/{token_address}` — Inspect any Solana mint across DEX pools
 - `GET /api/tokenized-stocks` — Live CoinGecko RWA & major markets
-- `GET /api/jupiter/quote?output_mint=...` — Live Jupiter v6 quote with 2-attempt retry
+- `GET /api/jupiter/quote?output_mint=...` — Live Jupiter Swap v1 quote with 2-attempt retry
 - `GET /api/benchmark/filter?pool_count=5000` — Live C++17 vs Python latency benchmark
 - `GET /api/autonomous/status` & `POST /api/autonomous/{pause|resume|trigger}` — Autonomous Sentinel control
 
+### Setup (`.env.example`)
 ```bash
+cp .env.example .env   # add your COINGECKO_API_KEY and optional GEMINI_API_KEY
 pip install -r requirements.txt
 pytest -v
 uvicorn backend.main:app --reload
 ```
 
-> *Note: If watching an earlier demo walkthrough showing interactive manual triggers, the live production service now runs the continuous Autonomous Sentinel Loop out of the box.*
+> *Built originally from December 1, 2026 onwards for the Long Tail Solana Hackathon (`AI Agents` track). Market & on-chain data powered by CoinGecko API.*
