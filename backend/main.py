@@ -168,8 +168,9 @@ async def benchmark_filter(pool_count: int = Query(5000, ge=100, le=20000)) -> d
             "pool_address": f"pool_{i}",
             "name": f"TOKEN_{i}/SOL",
             "dex": "raydium" if i % 2 == 0 else "orca",
-            "reserve_in_usd": float((i % 200) * 1500 + 2000),
-            "volume_24h_usd": float((i % 150) * 1200 + 500),
+            "reserve_usd": float((i % 100) * 400 + 500),
+            "volume_24h_usd": float((i % 80) * 600 + 500),
+            "fdv_usd": float((i % 100) * 2000 + 50000),
             "buys_24h": 50 + (i % 120),
             "sells_24h": 40 + (i % 100),
             "price_change_24h_pct": float((i % 30) - 10),
@@ -182,9 +183,9 @@ async def benchmark_filter(pool_count: int = Query(5000, ge=100, le=20000)) -> d
     t0 = time.perf_counter()
     py_survivors = 0
     for p in synthetic:
-        res = float(p["reserve_in_usd"])
+        res = float(p["reserve_usd"])
         vol = float(p["volume_24h_usd"])
-        if res >= 25000.0 and vol >= 10000.0 and (500.0 / max(1.0, res)) * 100.0 <= 2.5:
+        if res >= 10000.0 and (500.0 / max(1.0, res * 0.5 + 500.0)) * 100.0 <= 5.0 and vol >= 0:
             py_survivors += 1
     py_elapsed_ms = (time.perf_counter() - t0) * 1000.0
 

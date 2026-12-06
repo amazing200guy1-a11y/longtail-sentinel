@@ -22,12 +22,12 @@ def synthesize_agent_verdict(pool: dict[str, Any]) -> dict[str, Any]:
     """Deterministic fallback verdict when GEMINI_API_KEY is unset or unavailable."""
     name = pool.get("name", "Unknown Pool")
     dex = pool.get("dex", "unknown")
-    reserve = float(pool.get("reserve_in_usd") or 0.0)
+    reserve = float(pool.get("reserve_usd") or pool.get("reserve_in_usd") or 0.0)
     volume_24h = float(pool.get("volume_24h_usd") or 0.0)
     change_24h = float(pool.get("price_change_24h_pct") or 0.0)
     buys = int(pool.get("buys_24h") or 0)
     sells = int(pool.get("sells_24h") or 0)
-    impact = float(pool.get("est_slippage_pct") or 0.0)
+    impact = float(pool.get("slippage_one_way_pct") or pool.get("est_slippage_pct") or 0.0)
 
     buy_ratio = (buys / max(1, buys + sells)) * 100.0
     turnover = (volume_24h / max(1.0, reserve))
@@ -78,10 +78,10 @@ async def analyze_survivors_with_ai(
                 "pool_address": p.get("pool_address", ""),
                 "name": p.get("name", ""),
                 "dex": p.get("dex", ""),
-                "reserve_usd": round(float(p.get("reserve_in_usd") or 0.0), 2),
+                "reserve_usd": round(float(p.get("reserve_usd") or p.get("reserve_in_usd") or 0.0), 2),
                 "volume_24h_usd": round(float(p.get("volume_24h_usd") or 0.0), 2),
                 "price_change_24h_pct": round(float(p.get("price_change_24h_pct") or 0.0), 2),
-                "est_slippage_pct": round(float(p.get("est_slippage_pct") or 0.0), 3),
+                "est_slippage_pct": round(float(p.get("slippage_one_way_pct") or p.get("est_slippage_pct") or 0.0), 3),
                 "buys_24h": int(p.get("buys_24h") or 0),
                 "sells_24h": int(p.get("sells_24h") or 0),
             }
