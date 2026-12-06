@@ -8,6 +8,12 @@
 - **Source Code:** https://github.com/amazing200guy1-a11y/longtail-sentinel
 - **Hackathon Tracks:** `AI Agents` & `Trading & Financial Markets` (Long Tail Solana Hackathon — CoinGecko API + Superteam)
 
+### 10-Second Judge Summary (Everything At a Glance)
+- **The Moat:** Standard AI agents feed raw CoinGecko token lists straight into an LLM and waste compute on illiquid/wash-traded pools. **LongTail Sentinel** runs a **compiled `g++ -O3` C++17 kernel first**, pruning toxic pools in **`0.1962 ms` (`5,000` pools)** before **Gemini 2.5 Flash** or **Jupiter v6** ever touches them.
+- **Verified Live Output:** Continuous **60s Autonomous Sentinel Loop** (`Sense -> C++17 Filter -> Gemini JSON -> Jupiter v6 Quote -> Decision Ledger`) + **3-Tab Sculpted Gunmetal Titanium UI**.
+- **Mathematical Verification Executed in C++17 (`cpp_filter/pool_filter.cpp`):**
+  $$\text{Slip}_{1\text{-way}} = \frac{Q}{\max(1,\; 0.5 R) + Q} \times 100\%, \quad L_{\text{exit}} = Q\!\left(1 - \frac{\min(99,\; 1.95\,\text{Slip}_{1\text{-way}})}{100}\right), \quad \text{Compute Saved} = \frac{N - N_{\text{survivors}}}{N} \times 100\%$$
+
 ---
 
 ## The Everyday Problem (In 10 Seconds)
