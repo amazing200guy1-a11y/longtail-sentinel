@@ -9,7 +9,7 @@
 - **Hackathon Tracks:** `AI Agents` & `Trading & Financial Markets` (Long Tail Solana Hackathon — CoinGecko API + Superteam)
 
 ### 10-Second Judge Summary (Everything At a Glance)
-- **The Moat:** Standard AI agents feed raw CoinGecko token lists straight into an LLM and waste compute on illiquid/wash-traded pools. **LongTail Sentinel** runs a **compiled `g++ -O3` C++17 kernel first**, pruning toxic pools in **`0.1962 ms` (`5,000` pools)** before **Gemini 2.5 Flash** or **Jupiter v6** ever touches them.
+- **The Moat:** Standard AI agents feed raw CoinGecko token lists straight into an LLM and waste compute on illiquid/wash-traded pools. **LongTail Sentinel** runs a **compiled `g++ -O3` C++17 kernel first**, pruning toxic pools in **`0.1962 ms` (`5,000` pools)** before **Gemini 3 Flash** or **Jupiter v6** ever touches them.
 - **Verified Live Output:** Continuous **60s Autonomous Sentinel Loop** (`Sense -> C++17 Filter -> Gemini JSON -> Jupiter v6 Quote -> Decision Ledger`) + **3-Tab Sculpted Gunmetal Titanium UI**.
 - **Mathematical Verification Executed in C++17 (`cpp_filter/pool_filter.cpp`):**
   $$\text{Slip}_{1\text{-way}} = \frac{Q}{\max(1,\; 0.5 R) + Q} \times 100\%, \quad L_{\text{exit}} = Q\!\left(1 - \frac{\min(99,\; 1.95\,\text{Slip}_{1\text{-way}})}{100}\right), \quad \text{Compute Saved} = \frac{N - N_{\text{survivors}}}{N} \times 100\%$$
@@ -24,9 +24,9 @@ When standard AI trading agents scan CoinGecko's 51M+ on-chain tokens by feeding
 2. They hallucinate trade theses on pools where a real user cannot even exit a `$500` swap.
 
 ## What LongTail Sentinel Does
-**LongTail Sentinel puts a microsecond C++17 liquidity gate in front of Gemini 2.5 Flash and Jupiter v6:**
+**LongTail Sentinel puts a microsecond C++17 liquidity gate in front of Gemini 3 Flash and Jupiter v6:**
 1. **Filters Thousands of Pools in Microseconds (`g++ -O3` C++17):** Scores depth, slippage, wash-volume ratio, and fake-FDV traps natively in compiled C++17 (`libpool_filter.so` via `ctypes`), killing bad pools at **0 LLM tokens**.
-2. **Reasons Only on Liquid Survivors (`Gemini 2.5 Flash`):** Enforces structured JSON output (`responseMimeType: "application/json"`) with deterministic fallback (`synthesize_agent_verdict`), tracking exact `llm_tokens_saved_est` and `compute_saved_pct`.
+2. **Reasons Only on Liquid Survivors (`Gemini 3 Flash`):** Enforces structured JSON output (`responseMimeType: "application/json"`) with deterministic fallback (`synthesize_agent_verdict`), tracking exact `llm_tokens_saved_est` and `compute_saved_pct`.
 3. **Verifies Real On-Chain Execution (`Jupiter v6`) & Tokenized Benchmarks:** Runs a live 2-attempt retry Jupiter v6 swap quote (`/api/jupiter/quote`) on surviving tokens alongside CoinGecko's RWA/tokenized & major markets (`/api/tokenized-stocks`).
 4. **Runs Autonomously in the Background (`AutonomousSentinel`):** Continuously executes a closed 60-second `Sense -> C++17 Filter -> Gemini Reason -> Jupiter Route Verify -> Live Decision Ledger` loop without manual clicks.
 
@@ -38,7 +38,7 @@ When standard AI trading agents scan CoinGecko's 51M+ on-chain tokens by feeding
 |:---|:---|:---|
 | **1. CoinGecko Analyst Data Plane (`backend/coingecko_client.py`)** | Streams live Solana `trending_pools`, `new_pools`, per-mint pools, and `/coins/markets` RWA/majors via `COINGECKO_API_KEY`. | **Full Long-Tail Coverage:** Covers CoinGecko's 51M+ on-chain tokens plus Tokenized Stocks & Majors in one normalized schema. |
 | **2. C++17 Pre-Filter Kernel (`cpp_filter/pool_filter.cpp`)** | Compiled with `g++ -O3 -std=c++17 -shared -fPIC` (`score_pools_batch`). Evaluates one-way slippage, exitable USD, `vol/liq`, and `fdv/liq` bitflags (`THIN`, `HIGH_SLIP`, `WASH_VOL`, `FAKE_FDV`). | **Zero Wasted LLM Compute:** Drops toxic/illiquid pools in microseconds before a single LLM prompt is built. |
-| **3. Structured Gemini AI Agent (`backend/ai_agent.py`)** | Evaluates surviving liquid pools via `gemini-2.5-flash` with strict JSON MIME output and `12.0s` timeout. | **Resilient Fallback:** Automatically falls back to deterministic scoring (`synthesize_agent_verdict`) if `GEMINI_API_KEY` is absent or upstream lags — the loop never stalls. |
+| **3. Structured Gemini AI Agent (`backend/ai_agent.py`)** | Evaluates surviving liquid pools via `gemini-3-flash-preview` with strict JSON MIME output and `12.0s` timeout. | **Resilient Fallback:** Automatically falls back to deterministic scoring (`synthesize_agent_verdict`) if `GEMINI_API_KEY` is absent or upstream lags — the loop never stalls. |
 | **4. Jupiter v6 Route Verifier & Autonomous Loop (`backend/autonomous_loop.py`)** | Runs every `60s` on FastAPI `lifespan`, verifies live Solana swap routes via Jupiter v6 (2-attempt retry + `dynamic_auto` priority-fee mode), and logs cycles to the Decision Ledger. | **Discovery vs. Freshness Split:** CoinGecko + C++17 handles pool discovery & compute pruning; live Jupiter v6 quotes read current on-chain `contextSlot` depth at quote time. |
 
 ---
@@ -60,7 +60,7 @@ Verified directly against the live production deployment (`https://longtail-sent
 flowchart LR
     A["1. Sense: CoinGecko Analyst API\n(Solana Trending / New Pools + RWA)"] --> B["2. C++17 Fast Filter Kernel\n(g++ -O3 ctypes score_pools_batch)"]
     B -->|"70-90% Pruned (0 LLM Tokens)"| C["Compute & Token Savings Ledger\n(450 tokens saved / rejected pool)"]
-    B -->|"Liquid Survivors Only"| D["3. Gemini 2.5 Flash Agent\n(Strict JSON + Deterministic Fallback)"]
+    B -->|"Liquid Survivors Only"| D["3. Gemini 3 Flash Agent\n(Strict JSON + Deterministic Fallback)"]
     D --> E["4. Live Jupiter v6 Quote\n(2-Attempt Retry + On-Chain Hops)"]
     E --> F["5. Autonomous Decision Ledger\n(60s Background Daemon + Pause/Trigger)"]
 ```
