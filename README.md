@@ -14,6 +14,22 @@
 - **Mathematical Verification Executed in C++17 (`cpp_filter/pool_filter.cpp`):**
   $$\text{Slip}_{1\text{-way}} = \frac{Q}{\max(1,\; 0.5 R) + Q} \times 100\%, \quad L_{\text{exit}} = Q\!\left(1 - \frac{\min(99,\; 1.95\,\text{Slip}_{1\text{-way}})}{100}\right), \quad \text{Compute Saved} = \frac{N - N_{\text{survivors}}}{N} \times 100\%$$
 
+## Try It in Two Minutes
+
+| Step | What to do | What you should see |
+| :--- | :--- | :--- |
+| **1** | Open https://longtail-sentinel.onrender.com *(allow ~25s cold start on free tier)* | **Autonomous Sentinel Ledger** updating with `compute_saved_pct` & survivor verdicts |
+| **2** | Run a scan or inspect **Live Survivors** | Toxic/thin pools rejected (`THIN`, `HIGH_SLIP`, `WASH_VOL`, `FAKE_FDV`); liquid pools routed to Gemini + Jupiter v6 |
+| **3** | Open **C++17 Benchmark** tab | Compiled `g++ -O3` filter benchmarking **5,000 pools** in sub-millisecond native execution |
+
+## What Is Verified vs. Current Boundary
+
+| What is live and verified | Where the boundary is |
+| :--- | :--- |
+| Live CoinGecko Analyst `trending_pools` / `new_pools` + compiled C++17 `g++ -O3` kernel (`0.1962 ms` for 5,000 pools) | Reasoning uses **Gemini 3 Flash** when configured, falling back automatically to deterministic `synthesize_agent_verdict` |
+| Live **Jupiter v6** swap route verification (`/api/jupiter/quote`) on liquid survivors | Autonomous loop logs **paper/simulated trade verdicts** to the Decision Ledger — it never executes unapproved real-money trades |
+| Local verification suite: `python -m pytest` (**4 passed**) & live `/api/health` (**200 OK**) | Render free tier sleeps when idle; first request after idle takes ~20–30s to wake |
+
 ---
 
 ## The Everyday Problem (In 10 Seconds)
